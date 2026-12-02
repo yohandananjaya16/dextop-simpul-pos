@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counter POS</title>
+<style>
+:root{--nav:#132238;--ink:#172740;--muted:#52617a;--accent:#2254cb;--soft:#e9f0ff;--bg:#f1f4f8;--border:#dbe2ed;--danger:#9f2946}
+:root[data-theme=forest]{--nav:#15362b;--accent:#176047;--soft:#e0f4e8;--bg:#f1f6f1}
+*{box-sizing:border-box} body{margin:0;color:var(--ink);background:var(--bg);font:15px system-ui,sans-serif}
+#app{height:100dvh;display:flex;flex-direction:column} #stage{position:relative;flex:1;min-height:0;overflow:auto}
+[hidden]{display:none!important} h1,h2,p{margin:0} h1{font-size:23px} h2{font-size:20px}
+button,input,select{font:inherit} button,input,select{border:1px solid var(--border);border-radius:8px;background:#fff;color:inherit;padding:9px 12px;min-height:42px}
+button{cursor:pointer;font-weight:650} button:hover{border-color:var(--accent)} button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select{width:100%;min-width:0} label{display:grid;gap:5px;font-size:13px;font-weight:650}
+small,.muted{color:var(--muted)} .primary{background:var(--accent);border-color:var(--accent);color:white}
+.danger{background:#fff0f4;color:var(--danger)} .active{background:var(--soft);color:var(--accent)}
+.eyebrow{font-size:11px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px 25px;padding:12px 20px;background:var(--nav);color:white}
+.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:750;white-space:nowrap}
+.password-row{display:grid;grid-template-columns:1fr 44px;gap:6px}
+.password-row button{display:grid;place-items:center;padding:0}
+.password-row svg{width:20px;height:20px}
+.logo{display:grid;place-items:center;background:#cef3dc;color:#18513b;border-radius:10px;width:42px;height:42px}
+.meta{display:grid;gap:3px}.meta small,.bar label{color:#d6e1f1}.bar .loyalty{margin-left:auto;display:flex;align-items:end;gap:10px}.loyalty input{width:155px;color:var(--ink)}
+#loyalty-name{min-width:75px;color:#c0f1d1;padding-bottom:10px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,320px);gap:14px;padding:16px}
+.main{display:grid;gap:12px;grid-template-rows:auto minmax(158px,1fr) auto;min-width:0}
+.panel{background:#fff;border:1px solid var(--border);border-radius:13px;padding:14px;min-width:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.entry{display:grid;grid-template-columns:minmax(125px,1fr) minmax(140px,1.4fr) 85px auto;align-items:end;gap:10px;margin:10px 0}
+.help{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+kbd{background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:2px 5px;color:var(--ink);font:inherit;font-weight:650}
+.table{overflow:auto;margin-top:9px} table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+th,td{padding:8px} th{font-size:12px;background:var(--bg);color:var(--muted)} tr:nth-child(even){background:#f8faff}
+td:first-child{width:43px} td button{min-height:31px;padding:2px 9px}.amount{text-align:right;font-variant-numeric:tabular-nums}
+.total{display:flex;align-items:center;justify-content:space-between;gap:10px}.total strong{font-size:29px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.tiles button{padding:6px;min-height:39px;font-size:13px}
+.mode{display:grid;grid-template-columns:2fr 1fr;gap:7px;margin-top:9px}.full{width:100%}
+#keyboard{flex:none;background:#e5ebf4;border-top:1px solid var(--border);padding:8px max(8px,2vw);z-index:3}
+#keyboard header{margin:0 0 5px} #keyboard header button{min-height:28px;padding:2px 10px}
+.keys{display:flex;gap:4px;margin:3px 0}.keys button{flex:1 1 0;min-width:0;min-height:clamp(27px,4.5vh,43px);padding:1px;font-size:clamp(11px,2vh,17px)}
+.keys .wide{flex-grow:2}.keys .space{flex-grow:6}
+.launcher{min-height:100%;display:grid;place-content:center;text-align:center;gap:15px;background:var(--nav);color:white}
+.launcher button{justify-self:center}
+#shade{position:fixed;inset:0;background:#13223890;z-index:1}
+dialog{position:fixed;inset:0;margin:auto;width:min(560px,calc(100% - 22px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--border);border-radius:15px;padding:20px;color:var(--ink);box-shadow:0 15px 50px #13223850;z-index:2}
+.keyboard-open dialog{bottom:var(--keyboard-height);max-height:calc(100dvh - var(--keyboard-height) - 16px)}
+.keyboard-open .workspace{padding-top:10px;padding-bottom:10px}
+@media(min-width:811px){
+ .keyboard-open .main{grid-template-rows:auto minmax(125px,1fr) auto}
+ .keyboard-open .tiles{grid-template-columns:repeat(3,1fr)}
+ .keyboard-open .tiles button{font-size:12px;min-height:34px;padding:3px}
+}
+dialog form,.fields{display:grid;gap:12px}.methods{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.methods button{padding:5px}
+.balance{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;background:var(--bg);padding:10px;border-radius:8px}
+.balance span{display:block;font-size:12px;color:var(--muted)} .tenders{display:grid;gap:4px}
+#status{min-height:18px;margin:5px 0 0;font-size:12px} .message{color:var(--danger);font-size:13px}
+@media(max-width:810px){.workspace{grid-template-columns:1fr}.bar .loyalty{margin-left:0}.entry{grid-template-columns:1fr 1fr}.total strong{font-size:22px}}
+</style>
+<div id="app">
+ <div id="stage">
+  <main id="launcher" class="launcher"><span>LOCAL SALES TERMINAL</span><button id="launch" class="brand"><span class="logo">C</span> Open Counter POS</button></main>
+  <main id="sales" hidden>
+   <header class="bar">
+    <div class="brand"><span class="logo">C</span><div>Counter POS<div style="font-size:11px">REGISTER 01 · CASHIER</div></div></div>
+    <div class="meta"><strong id="invoice"></strong><small>Shift end date · <time id="shift-end"></time></small></div>
+    <small id="sync-state" role="status" style="color:#d6e1f1">Local mode</small>
+    <small id="backup-state" role="status" style="color:#d6e1f1" hidden></small>
+    <div class="loyalty"><label>Loyalty mobile number<input id="loyalty-number" type="tel" placeholder="07X XXX XXXX"></label><span id="loyalty-name" aria-live="polite"></span></div>
+    <strong id="credit-name" hidden></strong>
+    <div class="row"><button id="window-mode">Full screen</button><button id="close-register">Close</button></div>
+   </header>
+   <div class="workspace">
+    <div class="main">
+     <section class="panel">
+      <div class="row"><span class="eyebrow">Item entry</span><div><button id="auto" aria-pressed="true">Auto qty</button> <button id="manual" aria-pressed="false">Manual qty</button></div></div>
+      <form id="entry" class="entry">
+       <label>Barcode / Item code<input id="item-code" autocomplete="off" placeholder="Scan or type a code" list="item-codes"></label>
+       <datalist id="item-codes"></datalist>
+       <label>Item name<input id="item-name" readonly placeholder="Item name appears here"></label>
+       <label>Quantity<input id="qty" type="number" min="1" max="999" step="1" value="1" readonly></label>
+       <button class="primary">Add line</button>
+      </form>
+      <div class="help"><span><kbd>Tab</kbd> Next field</span><span><kbd>Shift</kbd> + <kbd>Tab</kbd> Previous field</span><span><kbd>Enter</kbd> Add item or confirm quantity</span></div>
+     </section>
+     <section class="panel"><div class="row"><h1>Invoice lines</h1><small id="line-count"></small></div>
+      <div class="table"><table><thead><tr><th aria-label="Void item"></th><th>Item code</th><th>Item name</th><th>Qty</th><th class="amount">Unit price</th><th class="amount">Amount</th></tr></thead><tbody id="lines"></tbody></table></div>
+     </section>
+     <section class="panel total"><span class="eyebrow">Total due</span><strong id="total">Rs. 0.00</strong></section>
+    </div>
+    <aside class="panel">
+     <h2>Register actions</h2>
+     <div class="mode"><button id="returns" class="active">Invoice</button><button id="default-mode">↺ Default</button></div>
+     <small>Invoice opens item returns.</small>
+     <div class="tiles" id="tiles"></div>
+     <button class="full" data-keyboard>⌨ On-screen keyboard</button>
+     <button id="checkout" class="primary full" style="margin-top:8px;min-height:55px">Checkout</button>
+     <p id="status" role="status"></p>
+    </aside>
+   </div>
+  </main>
+ </div>
+ <div id="shade" hidden></div>
+ <dialog id="modal" aria-labelledby="modal-title"><div class="row"><h2 id="modal-title"></h2><button id="modal-close" aria-label="Close dialog">×</button></div><div id="modal-content" class="fields" style="margin-top:12px"></div></dialog>
+ <section id="keyboard" aria-label="On-screen keyboard" hidden>
+  <header class="row"><strong>On-screen keyboard</strong><button id="keyboard-close">Hide keyboard</button></header>
+  <div id="keys"></div>
+ </section>
+</div>
+<!--DESKTOP_BOOT-->
+<script>
+const el = id => document.getElementById(id);
+const money = cents => 'Rs. ' + (cents / 100).toLocaleString('en-LK', {minimumFractionDigits:2, maximumFractionDigits:2});
+const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const catalog = new Map([
+ ['1001',{name:'White rice · 1 kg',price:32000,barcode:'4791000000012'}],
+ ['1002',{name:'Red lentils · 500 g',price:24000,barcode:'4791000000029'}],
+ ['2001',{name:'Ceylon tea · 100 g',price:58000,barcode:'4791000000036'}],
+ ['2002',{name:'Bottled water · 500 ml',price:10000,barcode:'4791000000043'}],
+ ['2003',{name:'Fresh milk · 1 L',price:52000,barcode:'4791000000050'}],
+ ['3001',{name:'Cream crackers · 190 g',price:29000,barcode:'4791000000067'}]
+]);
+const storeKey = 'counter-pos-register-v2';
+const demoState = {next:128,sales:[],held:[],cash:[],closes:[],theme:'ocean',customers:{'0771234567':{name:'N. Perera',points:500}}};
+let state;
+const desktop = window.counterDesktop;
+let backupFolder = desktop?.backupFolder ?? '';
+let revision = desktop?.revision ?? 0;
+if (desktop) state = desktop.state ?? demoState;
+else {
+ try { state = JSON.parse(localStorage.getItem(storeKey)) ?? demoState; } catch { state = demoState; }
+}
+function persist(next) {
+ try {
+  if (desktop) {
+   const request = new XMLHttpRequest();
+   request.open('POST','/state',false);
+   request.setRequestHeader('Content-Type','application/json');
+   request.setRequestHeader('X-Counter-Key',desktop.key);
+   request.send(JSON.stringify({revision,state:next}));
+   if (request.status !== 200) return false;
+   revision = JSON.parse(request.responseText).revision;
+   refreshSync();
+  } else localStorage.setItem(storeKey, JSON.stringify(next));
+  state = next;
+  return true;
+ }
+ catch { return false; }
+}
+async function refreshSync() {
+ if (!desktop) return;
+ try {
+  const response = await fetch('/sync',{headers:{'X-Counter-Key':desktop.key},cache:'no-store'});
+  if (!response.ok) throw Error();
+  const sync = await response.json();
+  el('sync-state').textContent = sync.label;
+  el('backup-state').textContent = sync.backupLabel;
+  el('backup-state').hidden = false;
+  if (el('backup-result') && el('backup-folder').value === backupFolder) el('backup-result').textContent = sync.backupLabel;
+ } catch { el('sync-state').textContent = 'Local service unavailable'; }
+}
+if (desktop) { refreshSync(); setInterval(refreshSync,3000); }
+let cart = new Map();
+let recalledNumber = null;
+let autoQty = true;
+let customerNumber = '';
+let creditAccount = '';
+let focusBeforeModal;
+let inputTarget;
+let shiftKeys = false;
+let tenders = [];
+let method = 'Cash';
+const methods = ['Cash','Card','Gift voucher','Coupon','Loyalty','Credit customer'];
+const accounts = {'CR-0042':'Lanka Traders','CR-0051':'City Stores'};
+const receiptNo = number => '#' + String(number).padStart(6,'0');
+const invoiceNumber = () => recalledNumber ?? state.next;
+const localDate = date => date.toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'});
+const localTime = date => date.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',hour12:false});
+const total = () => [...cart].reduce((sum,[code,qty]) => sum + catalog.get(code).price * qty,0);
+const paid = () => tenders.reduce((sum,tender) => sum + tender.amount,0);
+const remaining = () => total() - paid();
+const status = message => { el('status').textContent = message; };
+const currentCustomer = () => state.customers[customerNumber];
+document.documentElement.dataset.theme = state.theme;
+function renderSale() {
+ el('invoice').textContent = 'Invoice ' + receiptNo(invoiceNumber());
+ el('credit-name').textContent = creditAccount ? accounts[creditAccount] : '';
+ el('credit-name').hidden = !creditAccount;
+ const end = new Date();
+ end.setHours(22,0,0,0);
+ el('shift-end').dateTime = end.toISOString();
+ el('shift-end').textContent = localDate(end) + ' · ' + localTime(end);
+ el('line-count').textContent = cart.size + (cart.size === 1 ? ' line' : ' lines');
+ el('total').textContent = money(total());
+ el('checkout').disabled = !cart.size;
+ el('lines').innerHTML = [...cart].map(([code,qty]) => {
+  const {name,price} = catalog.get(code);
+  return '<tr><td><button class="danger" data-void="'+code+'" aria-label="Void '+escapeHTML(name)+'">×</button></td><td>'+code+'</td><td>'+escapeHTML(name)+'</td><td>'+qty+'</td><td class="amount">'+money(price)+'</td><td class="amount">'+money(price*qty)+'</td></tr>';
+ }).join('') || '<tr><td colspan="6" class="muted">Scan a barcode or enter an item code to start.</td></tr>';
+}
+function showModal(title,body,focusId) {
+ if (!el('modal').open) {
+  focusBeforeModal = document.activeElement;
+  el('stage').inert = true;
+  el('shade').hidden = false;
+  el('modal').show();
+ }
+ el('modal-title').textContent = title;
+ el('modal-content').innerHTML = body;
+ const target = (focusId && el(focusId)) || el('modal-content').querySelector('input,select,button') || el('modal-close');
+ target.focus();
+}
+function dismiss() {
+ if (!el('modal').open) return;
+ if (el('modal-title').textContent === 'Checkout') tenders = [];
+ el('modal').close();
+ el('shade').hidden = true;
+ el('stage').inert = false;
+ if (focusBeforeModal?.isConnected && !focusBeforeModal.disabled) focusBeforeModal.focus();
+}
+function confirmAction(title,description,action) {
+ showModal(title,'<p>'+escapeHTML(description)+'</p><button id="confirm-action" class="danger">Confirm</button>');
+ el('confirm-action').onclick = action;
+}
+function message(text) { el('dialog-error').textContent = text; }
+el('modal-close').onclick = dismiss;
+document.addEventListener('keydown', event => {
+ if (event.key !== 'Escape') return;
+ if (!el('keyboard').hidden) toggleKeyboard(false);
+ else dismiss();
+});
+el('launch').onclick = () => {
+ showModal('Cashier sign-in','<form id="login-form"><label>Username<input id="username" autocomplete="username" required></label><div class="fields"><label for="password">Password</label><div class="password-row"><input type="password" id="password" autocomplete="current-password" required><button type="button" id="show-password" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path id="eye-slash" d="M4 4l16 16" hidden/></svg></button></div></div><p class="muted">Demo sign-in · admin / admin</p><p id="dialog-error" class="message" role="alert"></p><button class="primary">Sign in</button><button type="button" data-keyboard>⌨ On-screen keyboard</button></form>','username');
+ el('show-password').onclick = event => {
+  const password = el('password');
+  const visible = password.type === 'password';
+  password.type = visible ? 'text' : 'password';
+  event.currentTarget.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+  event.currentTarget.setAttribute('aria-pressed', visible);
+  if (visible) el('eye-slash').removeAttribute('hidden');
+  else el('eye-slash').setAttribute('hidden','');
+  password.focus();
+ };
+ el('login-form').onsubmit = event => {
+  event.preventDefault();
+  if (el('username').value.trim() !== 'admin' || el('password').value !== 'admin') { message('Check the demo username and password.'); return; }
+  dismiss();
+  toggleKeyboard(false);
+  el('launcher').hidden = true;
+  el('sales').hidden = false;
+  el('item-code').focus();
+ };
+};
+function setQty(automatic) {
+ autoQty = automatic;
+ el('qty').readOnly = automatic;
+ el('qty').value = automatic ? '1' : '';
+ for (const [id,on] of [['auto',automatic],['manual',!automatic]]) {
+  el(id).classList.toggle('active',on);
+  el(id).setAttribute('aria-pressed',on);
+ }
+}
+el('auto').onclick = () => setQty(true);
+el('manual').onclick = () => { setQty(false); el('qty').focus(); };
+for (const [code,item] of catalog) {
+ const option = document.createElement('option');
+ option.value = code; option.label = item.name; el('item-codes').append(option);
+}
+function lookup() {
+ const query = el('item-code').value.trim();
+ const code = catalog.has(query) ? query : [...catalog].find(([,item]) => item.barcode === query)?.[0];
+ el('item-name').value = code ? catalog.get(code).name : '';
+ return code;
+}
+el('item-code').oninput = lookup;
+el('item-code').onkeydown = event => {
+ if (event.key !== 'Enter' || autoQty) return;
+ event.preventDefault();
+ if (lookup()) el('qty').focus();
+ else status('Item code or barcode was not found.');
+};
+el('entry').onsubmit = event => {
+ event.preventDefault();
+ const code = lookup(), quantity = autoQty ? 1 : Number(el('qty').value);
+ if (!code) { status('Item code or barcode was not found.'); el('item-code').focus(); return; }
+ if (!Number.isInteger(quantity) || quantity < 1 || quantity + (cart.get(code) ?? 0) > 999) { status('Enter a quantity between 1 and 999 per item.'); el('qty').focus(); return; }
+ cart.set(code,(cart.get(code) ?? 0) + quantity);
+ el('entry').reset(); el('item-name').value = ''; setQty(autoQty);
+ status(''); renderSale(); el('item-code').focus();
+};
+el('lines').onclick = event => {
+ const code = event.target.closest('[data-void]')?.dataset.void;
+ if (!code) return;
+ confirmAction('Void item',catalog.get(code).name + ' · Quantity ' + cart.get(code),() => {
+  cart.delete(code); dismiss(); renderSale(); status('Item voided.'); el('item-code').focus();
+ });
+};
+function refreshCustomer() { el('loyalty-name').textContent = currentCustomer()?.name ?? ''; }
+const normalizeMobile = value => value.replace(/\D/g,'');
+el('loyalty-number').oninput = () => { customerNumber = ''; refreshCustomer(); };
+el('loyalty-number').onkeydown = event => {
+ if (event.key !== 'Enter') return;
+ event.preventDefault();
+ customerNumber = normalizeMobile(event.currentTarget.value);
+ refreshCustomer();
+ status(currentCustomer() ? '' : 'Loyalty customer was not found.');
+};
+function toggleKeyboard(open) {
+ el('keyboard').hidden = !open;
+ el('app').classList.toggle('keyboard-open',open);
+ if (open) {
+  if (!inputTarget?.isConnected || (el('modal').open && !el('modal').contains(inputTarget))) {
+   inputTarget = el('modal').open ? el('modal-content').querySelector('input:not([readonly])') : el('item-code');
+  }
+  inputTarget?.focus();
+ }
+}
+new ResizeObserver(() => el('app').style.setProperty('--keyboard-height',el('keyboard').offsetHeight+'px')).observe(el('keyboard'));
+document.addEventListener('focusin', event => {
+ if (event.target instanceof HTMLInputElement && !event.target.readOnly) inputTarget = event.target;
+});
+document.addEventListener('click',event => {
+ if (event.target.closest('[data-keyboard]')) toggleKeyboard(el('keyboard').hidden);
+});
+el('keyboard-close').onclick = () => toggleKeyboard(false);
+function drawKeys() {
+ el('keys').innerHTML = [[...'1234567890','.'],'QWERTYUIOP'.split(''),'ASDFGHJKL'.split(''),['Shift',...'ZXCVBNM','Backspace'],['Space','Tab','Enter']].map(row =>
+  '<div class="keys">'+row.map(key => '<button type="button" data-key="'+key+'" class="'+(key==='Space'?'space':key.length>1?'wide':'')+'">'+(key.length===1&&!shiftKeys?key.toLowerCase():key)+'</button>').join('')+'</div>'
+ ).join('');
+}
+el('keys').onpointerdown = event => { if (event.target.closest('button')) event.preventDefault(); };
+el('keys').onclick = event => {
+ const key = event.target.closest('button')?.dataset.key;
+ if (!key) return;
+ if (key === 'Shift') { shiftKeys = !shiftKeys; drawKeys(); return; }
+ const focused = document.activeElement;
+ const target = focused instanceof HTMLInputElement && !focused.readOnly ? focused : inputTarget;
+ if (!target?.isConnected || target.closest('[hidden]') || (el('modal').open && !el('modal').contains(target))) return;
+ if (key === 'Tab') {
+  const fields = [...(el('modal').open ? el('modal') : el('sales')).querySelectorAll('input:not([readonly]),select')].filter(node => !node.disabled && !node.closest('[hidden]'));
+  const index = fields.indexOf(target);
+  fields[(index+(shiftKeys ? -1 : 1)+fields.length)%fields.length]?.focus();
+  return;
+ }
+ if (key === 'Enter') {
+  const signal = new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});
+  if (target.dispatchEvent(signal)) target.form?.requestSubmit();
+  return;
+ }
+ const from = target.selectionStart ?? target.value.length, to = target.selectionEnd ?? from;
+ const value = key === 'Space' ? ' ' : key === 'Backspace' ? '' : shiftKeys ? key : key.toLowerCase();
+ const start = key === 'Backspace' && from === to ? Math.max(0,from-1) : from;
+ target.value = target.value.slice(0,start) + value + target.value.slice(to);
+ target.focus();
+ if (target.selectionStart !== null) target.setSelectionRange(start+value.length,start+value.length);
+ target.dispatchEvent(new Event('input',{bubbles:true}));
+};
+el('window-mode').onclick = async () => {
+ try {
+  if (document.fullscreenElement) await document.exitFullscreen();
+  else await document.documentElement.requestFullscreen();
+ } catch { status('Full-screen mode is unavailable in this browser.'); }
+};
+document.addEventListener('fullscreenchange',() => { el('window-mode').textContent = document.fullscreenElement ? 'Minimize' : 'Full screen'; });
+el('close-register').onclick = () => confirmAction('Close register','End this demo cashier session?',() => {
+ dismiss(); toggleKeyboard(false); el('sales').hidden = true; el('launcher').hidden = false;
+});
+function parseAmount(value) {
+ if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(value.trim())) return 0;
+ return Math.round(Number(value) * 100);
+}
+function paymentLimit() {
+ if (method === 'Loyalty') return Math.min(remaining(),Math.max(0,(currentCustomer()?.points ?? 0) * 100 - tenders.filter(t => t.method === method).reduce((sum,t) => sum+t.amount,0)));
+ if (method === 'Credit customer' && !creditAccount) return 0;
+ return remaining();
+}
+function drawCheckout(focusId) {
+ const available = paymentLimit();
+ const methodHint = method === 'Loyalty' ? (currentCustomer() ? escapeHTML(currentCustomer().name)+' · Available '+money(available)+' · 1 point = Rs. 1' : 'Look up a loyalty customer on the register first.')
+   : method === 'Credit customer' ? (creditAccount ? escapeHTML(accounts[creditAccount])+' · '+creditAccount : 'Select a credit customer on the register first.')
+   : method === 'Card' ? 'Enter the amount approved by the card terminal (demo).' : 'Enter the amount to apply to this invoice.';
+ const heading = '<div class="balance"><div><span>Total</span><strong>'+money(total())+'</strong></div><div><span>Applied</span><strong>'+money(paid())+'</strong></div><div><span>Remaining</span><strong>'+money(remaining())+'</strong></div></div>';
+ const options = '<div class="methods" aria-label="Payment methods">'+methods.map((name,i) => '<button data-method="'+i+'" aria-pressed="'+(method===name)+'" class="'+(method===name?'active':'')+'">'+name+'</button>').join('')+'</div>';
+ const applied = '<div class="tenders">'+tenders.map((t,i) => '<div class="row"><span>'+t.method+' · '+money(t.amount)+'</span><button data-remove-tender="'+i+'">Remove</button></div>').join('')+'</div>';
+ const label = method === 'Loyalty' ? 'Points to redeem' : 'Amount (LKR)';
+ const referenceLabel = method === 'Gift voucher' || method === 'Coupon' ? '<label>'+method+' code<input id="tender-code" required></label>' : '';
+ const defaultAmount = method === 'Loyalty' ? Math.floor(available/100) : (available/100).toFixed(2);
+ showModal('Checkout',heading+options+applied+'<p class="muted">'+methodHint+'</p><form id="payment-form">'+referenceLabel+'<label>'+label+'<input id="payment-amount" inputmode="decimal" value="'+defaultAmount+'" required></label><button id="add-payment" '+(available<=0?'disabled':'')+'>Apply '+method+'</button></form><p id="dialog-error" class="message" role="alert"></p><button id="complete" class="primary" '+(remaining()!==0?'disabled':'')+'>Complete sale</button>',focusId);
+ el('payment-form').onsubmit = event => {
+  event.preventDefault();
+  const value = el('payment-amount').value.trim();
+  const amount = method === 'Loyalty' ? (/^\d{1,7}$/.test(value) ? Number(value)*100 : 0) : parseAmount(value);
+  if (amount <= 0 || amount > paymentLimit()) { message('Enter a positive amount within the available balance.'); return; }
+  const code = el('tender-code')?.value.trim().toUpperCase();
+  if (el('tender-code') && (!code || tenders.some(t => t.reference === code))) { message('Enter a code that has not already been applied.'); return; }
+  tenders.push({method,amount,reference:code || (method==='Credit customer' ? creditAccount : undefined)});
+  drawCheckout(remaining() ? 'payment-amount' : 'complete');
+ };
+ el('complete').onclick = completeSale;
+}
+function completeSale() {
+ if (!cart.size || remaining() !== 0 || !tenders.length) return;
+ const next = structuredClone(state);
+ const points = tenders.filter(t => t.method==='Loyalty').reduce((sum,t) => sum+t.amount/100,0);
+ if (points && (!next.customers[customerNumber] || next.customers[customerNumber].points < points)) { message('Loyalty balance is insufficient.'); return; }
+ if (points) next.customers[customerNumber].points -= points;
+ const sale = {number:recalledNumber ?? next.next++,at:new Date().toISOString(),lines:[...cart],amount:total(),payments:tenders,customerNumber,returns:{}};
+ next.held = next.held.filter(held => held.number !== sale.number);
+ next.sales.push(sale);
+ if (!persist(next)) { message('Could not save the sale locally. Retry before closing checkout.'); return; }
+ dismiss(); cart.clear(); recalledNumber=null; customerNumber=''; creditAccount=''; el('loyalty-number').value=''; refreshCustomer(); renderSale();
+ status('Sale '+receiptNo(sale.number)+' saved locally.');
+ el('item-code').focus();
+}
+el('checkout').onclick = () => { if (cart.size) { method='Cash'; tenders=[]; drawCheckout('payment-amount'); } };
+el('modal-content').onclick = event => {
+ const option = event.target.closest('[data-method]'), remove = event.target.closest('[data-remove-tender]');
+ if (option) { method=methods[Number(option.dataset.method)]; drawCheckout('payment-amount'); }
+ if (remove) { tenders.splice(Number(remove.dataset.removeTender),1); drawCheckout('payment-amount'); }
+};
+const tiles = ['Hold','Recall','Void','Reprint','Gift voucher','Credit customer','Cash in','Cash out','Shift end','Day end','Loyalty registration','POS settings'];
+el('tiles').innerHTML = tiles.map((name,i) => '<button data-tile="'+i+'" '+(name==='Void'?'class="danger"':'')+'>'+name+'</button>').join('');
+function formDialog(title,fields,onSubmit,label='Save') {
+ showModal(title,'<form id="action-form">'+fields+'<p id="dialog-error" class="message" role="alert"></p><button class="primary">'+label+'</button></form>');
+ el('action-form').onsubmit = event => { event.preventDefault(); onSubmit(new FormData(event.currentTarget)); };
+}
+function saveAndClose(next,notice) {
+ if (!persist(next)) { message('Could not save the change locally.'); return false; }
+ dismiss(); status(notice); return true;
+}
+function receiptView(sale) {
+ const items = sale.lines.map(([code,qty]) => '<li>'+escapeHTML(catalog.get(code).name)+' × '+qty+'</li>').join('');
+ showModal('Receipt '+receiptNo(sale.number),'<p>'+localDate(new Date(sale.at))+' · '+localTime(new Date(sale.at))+'</p><ul>'+items+'</ul><strong>'+money(sale.amount)+'</strong><button id="print-receipt" class="primary">Print receipt</button>');
+ el('print-receipt').onclick = () => print();
+}
+const actions = {
+ Hold() {
+  if (!cart.size) return status('Add an item before holding a sale.');
+  const next=structuredClone(state);
+  const number=recalledNumber ?? next.next++;
+  next.held=next.held.filter(sale=>sale.number!==number);
+  next.held.push({number,lines:[...cart],customerNumber,creditAccount});
+  if (!persist(next)) return status('Could not hold the sale locally.');
+  cart.clear(); recalledNumber=null; customerNumber=''; creditAccount=''; el('loyalty-number').value=''; refreshCustomer(); renderSale(); status('Sale held.');
+ },
+ Recall() {
+  if (cart.size) return status('Hold or clear the current sale before recalling.');
+  if (!state.held.length) return status('No held sales.');
+  const options=state.held.map(sale => '<option value="'+sale.number+'">'+receiptNo(sale.number)+'</option>').join('');
+  formDialog('Recall held sale','<label>Invoice<select name="number">'+options+'</select></label>',values => {
+   const number=Number(values.get('number'));
+   const held=state.held.find(sale=>sale.number===number);
+   if (!held) return message('That held sale was not found.');
+   dismiss(); status('Recalled '+receiptNo(number)+'.');
+   cart=new Map(held.lines); recalledNumber=held.number; customerNumber=held.customerNumber; creditAccount=held.creditAccount;
+   el('loyalty-number').value=customerNumber; refreshCustomer(); renderSale();
+  },'Recall');
+ },
+ Void() {
+  if (!cart.size) return status('There are no items to void.');
+  confirmAction('Void entire bill','Remove all items from '+receiptNo(invoiceNumber())+'?',() => {
+   if (recalledNumber !== null && !persist({...state,held:state.held.filter(sale=>sale.number!==recalledNumber)})) {
+    dismiss(); status('Could not void the held bill locally.'); return;
+   }
+   cart.clear(); recalledNumber=null; dismiss(); renderSale(); status('Bill voided.');
+  });
+ },
+ Reprint() {
+  const today=state.sales.filter(sale => localDate(new Date(sale.at))===localDate(new Date()));
+  formDialog('Reprint receipt','<button type="button" id="reprint-last" '+(!state.sales.length?'disabled':'')+'>Reprint last receipt</button><label>Find a bill from today<input name="number" inputmode="numeric" required placeholder="Invoice number"></label>',values => {
+   const sale=today.find(s=>s.number===Number(values.get('number').trim().replace(/^#/,'')));
+   if (sale) receiptView(sale); else message('No matching bill was found for today.');
+  },'Find receipt');
+  el('reprint-last').onclick=()=>receiptView(state.sales.at(-1));
+ },
+ 'Gift voucher'() {
+  if (!cart.size) return status('Add items before applying a gift voucher.');
+  method='Gift voucher';tenders=[];drawCheckout('tender-code');
+ },
+ 'Credit customer'() {
+  formDialog('Select credit customer','<label>Customer account<select name="account" required><option value="">Choose account</option>'+Object.entries(accounts).map(([code,name])=>'<option value="'+code+'" '+(code===creditAccount?'selected':'')+'>'+name+' · '+code+'</option>').join('')+'</select></label>',values=>{
+   creditAccount=values.get('account'); dismiss(); renderSale(); status('Credit account · '+accounts[creditAccount]);
+  },'Use selected account');
+ },
+ 'Loyalty registration'() {
+  formDialog('Loyalty registration','<label>Customer name<input name="name" required maxlength="80"></label><label>Mobile number<input name="mobile" type="tel" required></label>',values=>{
+   const mobile=normalizeMobile(values.get('mobile')), name=values.get('name').trim();
+   if (!/^07\d{8}$/.test(mobile) || !name) return message('Enter a name and a valid 10-digit mobile number.');
+   if (state.customers[mobile]) return message('That mobile number is already registered.');
+   const next=structuredClone(state);next.customers[mobile]={name,points:0};
+   if (saveAndClose(next,'Loyalty customer registered.')) { customerNumber=mobile; el('loyalty-number').value=mobile; refreshCustomer(); }
+  },'Register customer');
+ },
+ 'POS settings'() {
+  const backup = desktop ? '<label>Backup location<input id="backup-folder" placeholder="E:\\POS-Backup" value="'+escapeHTML(backupFolder)+'"></label><small>Use an existing folder on another drive. Leave blank to turn off automatic backup.</small><button id="save-backup" type="button">Save backup location</button><p id="backup-result" role="status"></p>' : '';
+  formDialog('POS settings','<label>Register colour<select name="theme"><option value="ocean">Ocean blue</option><option value="forest" '+(state.theme==='forest'?'selected':'')+'>Forest green</option></select></label>'+backup,values=>{
+   const next={...state,theme:values.get('theme')};
+   if (saveAndClose(next,'Settings saved.')) document.documentElement.dataset.theme=state.theme;
+  },'Save colour');
+  if (desktop) el('save-backup').onclick = async event => {
+   const button = event.currentTarget;
+   const result = el('backup-result');
+   const folder = el('backup-folder');
+   button.disabled = true;
+   try {
+    const response = await fetch('/backup',{method:'POST',headers:{'Content-Type':'application/json','X-Counter-Key':desktop.key},body:JSON.stringify(folder.value)});
+    if (!response.ok) { result.textContent = await response.text(); return; }
+    backupFolder = (await response.json()).backupFolder;
+    folder.value = backupFolder;
+    result.textContent = backupFolder ? 'Backup location saved. Preparing backup…' : 'Automatic backup is off.';
+    refreshSync();
+   } catch { result.textContent = 'Could not save the backup location. Try again.'; }
+   finally { button.disabled = false; }
+  };
+ }
+};
+for (const name of ['Cash in','Cash out']) actions[name]=() => formDialog(name,'<label>Amount (LKR)<input name="amount" inputmode="decimal" required></label><label>Reason<input name="reason" required></label>',values=>{
+ const amount=parseAmount(values.get('amount')),reason=values.get('reason').trim();
+ if (!amount || !reason) return message('Enter a positive amount and reason.');
+ const next=structuredClone(state);next.cash.push({name,amount,reason,at:new Date().toISOString()});saveAndClose(next,name+' recorded.');
+});
+for (const name of ['Shift end','Day end']) actions[name]=() => formDialog(name,'<p>'+localDate(new Date())+' · '+localTime(new Date())+'</p><p>Last invoice '+(state.sales.length?receiptNo(state.sales.at(-1).number):'—')+'</p>',()=>{
+ if (cart.size) return message('Complete or hold the current sale first.');
+ const next=structuredClone(state);next.closes.push({name,at:new Date().toISOString()});saveAndClose(next,name+' recorded.');
+},'Record '+name.toLowerCase());
+el('tiles').onclick = event => { const tile=event.target.closest('[data-tile]'); if(tile) actions[tiles[Number(tile.dataset.tile)]](); };
+el('default-mode').onclick = () => { status('Sale mode.'); el('item-code').focus(); };
+el('returns').onclick = () => formDialog('Return items','<label>Original invoice number<input name="number" inputmode="numeric" required></label>',values => {
+ const sale=state.sales.find(s=>s.number===Number(values.get('number').trim().replace(/^#/,'')));
+ if (!sale) return message('Invoice not found.');
+ const fields=sale.lines.map(([code,quantity])=>{
+  const available=quantity-(sale.returns?.[code] ?? 0);
+  return '<label>'+escapeHTML(catalog.get(code).name)+' · Returnable '+available+'<input type="number" name="'+code+'" min="0" max="'+available+'" step="1" value="0" required></label>';
+ }).join('');
+ formDialog('Return '+receiptNo(sale.number),fields+'<button type="button" id="return-default">↺ Default sale mode</button>',quantities=>{
+  const next=structuredClone(state), original=next.sales.find(s=>s.number===sale.number);
+  const selected=[...quantities].filter(([,qty])=>Number(qty)>0);
+  if (!selected.length) return message('Enter a return quantity for at least one item.');
+  for (const [code,qty] of selected) original.returns[code]=(original.returns[code] ?? 0)+Number(qty);
+  saveAndClose(next,'Return recorded locally for '+receiptNo(sale.number)+'.');
+ },'Record return');
+ el('return-default').onclick=dismiss;
+},'Find invoice');
+drawKeys();setQty(true);renderSale();
+</script>
+<style>@media print{#stage,#shade,#keyboard,#modal-close,#print-receipt{display:none!important}dialog{position:static;width:100%;max-height:none;box-shadow:none;border:none}}</style>
+</html>

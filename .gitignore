@@ -1,0 +1,16 @@
+ReactDesktop/node_modules/
+ReactDesktop/backend/
+ReactDesktop/Release/
+*.exe
+*.blockmap
+*.sqlite*
+*.db
+register.json
+erp-sync.json
+pos-network.json
+github-update.json
+.env
+.env.*
+!.env.example
+*.log
+ReactDesktop/reports.cjs

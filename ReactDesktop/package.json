@@ -1,0 +1,70 @@
+{
+  "name": "counter-pos",
+  "version": "1.6.0",
+  "description": "Counter POS Windows desktop register",
+  "main": "main.cjs",
+  "scripts": {
+    "dist": "node build.cjs && electron-builder --win nsis --x64",
+    "build": "node build.cjs",
+    "start": "electron ."
+  },
+  "keywords": [],
+  "author": "Counter POS",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "electron": "^45.3.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "build": {
+    "productName": "Counter POS",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "package.json",
+      "!node_modules/**",
+      "erp.cjs",
+      "maintenance.cjs",
+      "inventory.cjs",
+      "pos-network.cjs",
+      "commerce.cjs",
+      "reports.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "backend",
+        "to": "backend",
+        "filter": [
+          "RegisterService.exe",
+          "erp-sync.json"
+        ]
+      },
+      {
+        "from": "backend/pos-version.txt",
+        "to": "pos-version.txt"
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "artifactName": "Counter-POS-Setup-${version}.${ext}",
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "perMachine": false
+    },
+    "win": {
+      "signAndEditExecutable": false,
+      "target": "nsis"
+    },
+    "directories": {
+      "output": "Release/1.6.0"
+    },
+    "appId": "lk.counter.pos"
+  }
+}
