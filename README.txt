@@ -1,8 +1,11 @@
 COUNTER POS · WINDOWS
 
-For the current React desktop app and GitHub release instructions, see
-ReactDesktop\README.txt. The instructions below describe the legacy launcher
-and the ERP sync payload shared by both versions.
+For the current application, start with README.md and the guides in docs/.
+Installers are available from:
+https://github.com/yohandananjaya16/dextop-simpul-pos/releases/latest
+
+The instructions below describe the legacy launcher and optional external ERP
+sync payload. Local Host/Terminal sync is documented in docs/network-and-backup.md.
 
 POS.exe in this folder now opens the current desktop build or brings an
 already-open Counter POS window forward.
